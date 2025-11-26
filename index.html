@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Jimma Delivery Pro</title>
+<link rel="icon" href="data:,">
+<style>
+  /* trimmed professional CSS - responsive, accessible */
+  :root{
+    --primary:#FF4500; --primary-dark:#D83A00; --bg:#f4f6f8; --card:#fff;
+    --radius:12px; --shadow:0 6px 20px rgba(0,0,0,0.08);
+    --text:#222;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Arial;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  header{background:var(--card);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 6px rgba(0,0,0,0.04);position:sticky;top:0;z-index:50}
+  h1{margin:0;font-size:18px;color:var(--primary)}
+  .container{max-width:980px;margin:18px auto;padding:0 16px}
+  .card{background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:14px;box-shadow:var(--shadow)}
+  .hotel-row{display:flex;gap:12px;align-items:center;cursor:pointer}
+  .hotel-img{width:84px;height:64px;border-radius:8px;background:#eee;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+  .menu-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0}
+  .btn{padding:10px 12px;border-radius:10px;border:none;font-weight:700;cursor:pointer}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-outline{background:transparent;border:2px solid var(--primary);color:var(--primary)}
+  .bottom-nav{position:fixed;left:16px;right:16px;bottom:18px;background:#222;color:#fff;border-radius:30px;padding:12px;display:flex;justify-content:space-around;z-index:60}
+  .nav-item{font-size:13px;cursor:pointer;opacity:0.9}
+  .hidden{display:none}
+  .flex{display:flex;gap:10px;align-items:center}
+  .input{width:100%;padding:10px;border-radius:8px;border:1px solid #eee}
+  .small{font-size:13px;color:#666}
+  @media(min-width:900px){body{background:#fff} .container{max-width:900px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Jimma Delivery Pro</h1>
+  <div id="auth-area">
+    <button id="btn-signin" class="btn btn-outline">Sign in</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Splash / intro -->
+  <section id="splash" class="card">
+    <h2>Fast delivery in Jimma City</h2>
+    <p class="small">Restaurants, hotels, groceries — delivered fast.</p>
+  </section>
+
+  <!-- Home / hotels list -->
+  <section id="home" class="card" aria-live="polite">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div><strong>Delivering to:</strong> <span id="deliver-to" class="small">Jimma City</span></div>
+      <div><input id="search" class="input" placeholder="Search hotel or food" /></div>
+    </div>
+    <div id="hotel-list"></div>
+  </section>
+
+  <!-- Menu modal -->
+  <section id="menu" class="card hidden">
+    <button id="back-home" class="btn">← Back</button>
+    <h3 id="menu-title"></h3>
+    <div id="menu-items"></div>
+  </section>
+
+  <!-- Cart -->
+  <section id="cart" class="card hidden">
+    <h3>Your Cart</h3>
+    <div id="cart-items"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+      <strong>Total:</strong><div id="cart-total">0 ETB</div>
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn btn-primary" id="btn-checkout">Proceed to Checkout</button>
+    </div>
+  </section>
+
+  <!-- Checkout -->
+  <section id="checkout" class="card hidden">
+    <h3>Checkout</h3>
+    <div class="input-group">
+      <label class="small">Delivery instructions</label>
+      <textarea id="address" class="input" placeholder="Type address or landmark"></textarea>
+    </div>
+    <div style="margin:8px 0">
+      <button class="btn btn-outline" id="btn-gps">Use current GPS</button>
+      <div id="gps-status" class="small"></div>
+    </div>
+
+    <div style="margin-top:8px">
+      <label class="small">Payment method</label>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button class="btn" data-pay="Telebirr">Telebirr</button>
+        <button class="btn" data-pay="CBE Birr">CBE Birr</button>
+        <button class="btn" data-pay="Cash">Cash</button>
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <button class="btn btn-primary" id="btn-place">Place Order</button>
+    </div>
+  </section>
+
+  <!-- Tracking -->
+  <section id="tracking" class="card hidden">
+    <h3>Order Tracking</h3>
+    <div id="track-area">
+      <p class="small">No active order</p>
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn" id="btn-home-from-track">Back Home</button>
+    </div>
+  </section>
+
+  <!-- Admin -->
+  <section id="admin" class="card hidden">
+    <h3>Admin Panel</h3>
+    <div style="margin-bottom:10px">
+      <input id="admin-h-name" class="input" placeholder="Hotel name" />
+      <input id="admin-h-desc" class="input" placeholder="Description" style="margin-top:8px" />
+      <button class="btn btn-primary" id="btn-add-hotel" style="margin-top:8px">Add Hotel</button>
+    </div>
+    <hr/>
+    <div>
+      <h4>Add menu item (select hotel)</h4>
+      <select id="admin-h-select" class="input"></select>
+      <input id="admin-item-name" class="input" placeholder="Item name" style="margin-top:8px"/>
+      <input id="admin-item-price" type="number" class="input" placeholder="Price ETB" style="margin-top:8px"/>
+      <button class="btn btn-primary" id="btn-add-item" style="margin-top:8px">Add Item</button>
+    </div>
+  </section>
+</main>
+
+<!-- bottom nav -->
+<nav class="bottom-nav">
+  <div class="nav-item" id="nav-home">Home</div>
+  <div class="nav-item" id="nav-cart">Cart</div>
+  <div class="nav-item" id="nav-track">Track</div>
+  <div class="nav-item" id="nav-profile">Profile</div>
+</nav>
+
+<!-- Firebase SDKs -->
+<script type="module">
+  // -----------------------------
+  // IMPORTANT: Replace the firebaseConfig object below with your project's config
+  // Get it from Firebase console > Project settings > SDK snippet
+  // -----------------------------
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signInWithPhoneNumber, RecaptchaVerifier } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+  import { getFirestore, collection, addDoc, doc, setDoc, getDocs, onSnapshot, query, where, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCOgBdqOWk3900A6Na7LSEVLDIUuO2zdOM",
+  authDomain: "profast-5c3a4.firebaseapp.com",
+  projectId: "profast-5c3a4",
+  storageBucket: "profast-5c3a4.firebasestorage.app",
+  messagingSenderId: "464903835174",
+  appId: "1:464903835174:web:1c443ae7069c637d9420e7",
+  measurementId: "G-YHW1J152D5"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // App state
+  let currentUser = null;
+  let hotels = [];
+  let menuItems = [];
+  let cart = [];
+  let selectedPayment = 'Telebirr';
+  let userCoords = null;
+  const ADMIN_PHONE = "251917686990"; // change to your phone with country code
+
+  // UI refs
+  const hotelListEl = document.getElementById('hotel-list');
+  const searchEl = document.getElementById('search');
+  const menuEl = document.getElementById('menu');
+  const menuTitleEl = document.getElementById('menu-title');
+  const menuItemsEl = document.getElementById('menu-items');
+  const homeEl = document.getElementById('home');
+  const cartEl = document.getElementById('cart');
+  const cartItemsEl = document.getElementById('cart-items');
+  const cartTotalEl = document.getElementById('cart-total');
+  const checkoutEl = document.getElementById('checkout');
+  const addressEl = document.getElementById('address');
+  const gpsStatusEl = document.getElementById('gps-status');
+  const trackEl = document.getElementById('tracking');
+  const trackAreaEl = document.getElementById('track-area');
+  const adminEl = document.getElementById('admin');
+
+  // Navigation helpers
+  function showSection(id){
+    ['home','menu','cart','checkout','tracking','admin'].forEach(k=>{
+      const sec = document.getElementById(k);
+      if(!sec) return;
+      if(k===id) sec.classList.remove('hidden'); else sec.classList.add('hidden');
+    });
+  }
+
+  // Auth UI
+  const btnSignin = document.getElementById('btn-signin');
+  btnSignin.addEventListener('click', ()=> startPhoneAuth());
+
+  function startPhoneAuth(){
+    // Phone sign-in using reCAPTCHA verifier
+    const phone = prompt("Enter phone (eg 0917xxxxxx or +2519xxxxxxx):");
+    if(!phone) return alert("Phone required");
+    window.recaptchaVerifier = new RecaptchaVerifier('btn-signin', { size: 'invisible' }, auth);
+    signInWithPhoneNumber(auth, phone, window.recaptchaVerifier)
+      .then( confirmationResult => {
+        const code = prompt("Enter SMS code:");
+        return confirmationResult.confirm(code);
+      })
+      .catch(err => alert("Auth failed: "+err.message));
+  }
+
+  onAuthStateChanged(auth, user => {
+    if(user){
+      currentUser = user;
+      document.getElementById('auth-area').innerHTML = `<div class="small">Signed in: ${user.phoneNumber || user.email}</div>`;
+      // ensure user doc exists
+      setDoc(doc(db, 'users', user.uid), { phone: user.phoneNumber || '', createdAt: serverTimestamp() }, { merge:true });
+    } else {
+      currentUser = null;
+      document.getElementById('auth-area').innerHTML = `<button id="btn-signin" class="btn btn-outline">Sign in</button>`;
+      document.getElementById('btn-signin').addEventListener('click', ()=> startPhoneAuth());
+    }
+  });
+
+  // Load hotels & menu from Firestore live
+  async function startRealtime(){
+    const hotelsCol = collection(db, 'hotels');
+    onSnapshot(hotelsCol, snapshot=>{
+      hotels = [];
+      snapshot.forEach(d=> hotels.push({id:d.id, ...d.data()}));
+      renderHotels();
+      populateAdminHotels();
+    });
+
+    const menuCol = collection(db, 'menuItems');
+    onSnapshot(menuCol, snapshot=>{
+      menuItems = [];
+      snapshot.forEach(d=> menuItems.push({id:d.id, ...d.data()}));
+    });
+  }
+
+  function renderHotels(filter=''){
+    hotelListEl.innerHTML = '';
+    hotels.filter(h=>h.name.toLowerCase().includes(filter.toLowerCase())).forEach(h=>{
+      const div = document.createElement('div');
+      div.className = 'card hotel-row';
+      div.innerHTML = `<div class="hotel-img" style="background:${h.color||'#ff8c42'}">${h.name.slice(0,2)}</div>
+        <div style="flex:1"><strong>${h.name}</strong><div class="small">${h.desc || ''}</div></div>
+        <div class="small">★ ${h.rating||4.0}</div>`;
+      div.addEventListener('click', ()=> openMenu(h));
+      hotelListEl.appendChild(div);
+    });
+  }
+  searchEl.addEventListener('input', ()=> renderHotels(searchEl.value));
+
+  function openMenu(hotel){
+    menuTitleEl.innerText = hotel.name;
+    menuItemsEl.innerHTML = '';
+    const items = menuItems.filter(x=> x.hotelId === hotel.id);
+    if(items.length === 0) menuItemsEl.innerHTML = '<p class="small">No items yet.</p>';
+    items.forEach(it=>{
+      const row = document.createElement('div');
+      row.className = 'menu-row';
+      row.innerHTML = `<div><strong>${it.name}</strong><div class="small">${it.price} ETB</div></div>
+        <div><button class="btn" data-name="${it.name}" data-price="${it.price}">+ Add</button></div>`;
+      row.querySelector('button').addEventListener('click', (e)=>{
+        addToCart(it);
+      });
+      menuItemsEl.appendChild(row);
+    });
+    showSection('menu');
+  }
+
+  // Cart
+  function addToCart(item){
+    cart.push(item);
+    renderCart();
+    alert(`${item.name} added to cart`);
+  }
+  function renderCart(){
+    cartItemsEl.innerHTML = '';
+    let total=0;
+    cart.forEach((c, i)=>{
+      total += Number(c.price||0);
+      const d = document.createElement('div');
+      d.style.display='flex'; d.style.justifyContent='space-between'; d.style.padding='8px 0';
+      d.innerHTML = `<div>${c.name}</div><div>${c.price} ETB</div>`;
+      cartItemsEl.appendChild(d);
+    });
+    cartTotalEl.innerText = total + ' ETB';
+  }
+  document.getElementById('nav-cart').addEventListener('click', ()=> showSection('cart'));
+  document.getElementById('nav-home').addEventListener('click', ()=> showSection('home'));
+  document.getElementById('back-home').addEventListener('click', ()=> showSection('home'));
+  document.getElementById('nav-track').addEventListener('click', ()=> showSection('tracking'));
+  document.getElementById('nav-profile').addEventListener('click', ()=> showSection('admin'));
+
+  document.getElementById('btn-checkout').addEventListener('click', ()=> {
+    if(cart.length === 0) return alert('Cart is empty');
+    showSection('checkout');
+  });
+
+  // GPS
+  document.getElementById('btn-gps').addEventListener('click', ()=> {
+    gpsStatusEl.innerText = 'Requesting GPS...';
+    if(!navigator.geolocation) { gpsStatusEl.innerText='GPS not supported'; return; }
+    navigator.geolocation.getCurrentPosition(pos=>{
+      userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      gpsStatusEl.innerText = `GPS: ${userCoords.lat.toFixed(4)}, ${userCoords.lng.toFixed(4)}`;
+    }, err=> gpsStatusEl.innerText='GPS denied or failed');
+  });
+
+  // Payment selection
+  document.querySelectorAll('[data-pay]').forEach(b=>{
+    b.addEventListener('click', ()=> {
+      selectedPayment = b.getAttribute('data-pay');
+      document.querySelectorAll('[data-pay]').forEach(x=> x.style.opacity=0.6);
+      b.style.opacity = 1;
+    });
+  });
+
+  // Place order
+  document.getElementById('btn-place').addEventListener('click', async ()=>{
+    if(!currentUser){
+      return alert('Please sign in before placing order');
+    }
+    const notes = addressEl.value || '';
+    if(!userCoords && notes.length < 3) return alert('Please provide GPS or address details');
+    // Build order object
+    const order = {
+      userId: currentUser.uid,
+      userPhone: currentUser.phoneNumber || '',
+      items: cart.map(c=> ({name:c.name, price:c.price})),
+      total: cart.reduce((s,i)=> s + Number(i.price||0), 0),
+      payment: selectedPayment,
+      addressText: notes,
+      gps: userCoords || null,
+      status: 'placed',
+      createdAt: new Date().toISOString()
+    };
+    try {
+      const ordersCol = collection(db, 'orders');
+      await addDoc(ordersCol, order);
+      // Open WhatsApp to notify admin (optional)
+      const text = encodeURIComponent(`NEW ORDER\nUser: ${order.userPhone}\nTotal: ${order.total} ETB\nPayment: ${order.payment}\nAddress: ${order.addressText}\nMap: ${userCoords ? ('https://maps.google.com/?q='+userCoords.lat+','+userCoords.lng) : '—'}`);
+      window.open(`https://wa.me/${ADMIN_PHONE}?text=${text}`, '_blank');
+
+      // show tracking UI and clear cart
+      cart = []; renderCart();
+      showSection('tracking');
+      startTrackingSimulation();
+    } catch(e){
+      alert('Order failed: '+e.message);
+    }
+  });
+
+  // Tracking simulation (updates UI)
+  function startTrackingSimulation(){
+    trackAreaEl.innerHTML = `<div class="card"><strong>Order Placed</strong><p class="small">We received your order</p></div>`;
+    setTimeout(()=> {
+      trackAreaEl.innerHTML += `<div class="card"><strong>Preparing</strong><p class="small">Restaurant is preparing</p></div>`;
+    }, 4000);
+    setTimeout(()=> {
+      trackAreaEl.innerHTML += `<div class="card"><strong>On the way</strong><p class="small">Driver is en route</p></div>`;
+    }, 9000);
+  }
+  document.getElementById('btn-home-from-track').addEventListener('click', ()=> showSection('home'));
+
+  // Admin actions (write to Firestore)
+  document.getElementById('btn-add-hotel').addEventListener('click', async ()=>{
+    const name = document.getElementById('admin-h-name').value.trim();
+    const desc = document.getElementById('admin-h-desc').value.trim();
+    if(!name) return alert('Hotel name required');
+    try {
+      await addDoc(collection(db, 'hotels'), { name, desc, rating:4.5, color:'#'+Math.floor(Math.random()*16777215).toString(16) });
+      alert('Hotel added');
+    } catch(e){ alert('Failed: '+e.message) }
+  });
+
+  async function populateAdminHotels(){
+    const sel = document.getElementById('admin-h-select');
+    sel.innerHTML = '<option value="">Select hotel</option>';
+    hotels.forEach(h=> {
+      const opt = document.createElement('option'); opt.value = h.id; opt.text = h.name;
+      sel.appendChild(opt);
+    });
+  }
+  document.getElementById('btn-add-item').addEventListener('click', async ()=>{
+    const hotelId = document.getElementById('admin-h-select').value;
+    const name = document.getElementById('admin-item-name').value.trim();
+    const price = Number(document.getElementById('admin-item-price').value);
+    if(!hotelId || !name || !price) return alert('Fill fields');
+    try {
+      await addDoc(collection(db, 'menuItems'), { hotelId, name, price });
+      alert('Item added');
+    } catch(e){ alert('Save failed: '+e.message) }
+  });
+
+  // Start realtime listeners
+  startRealtime();
+
+  // Basic minimal accessibility: fallback initial view
+  showSection('home');
+
+</script>
+</body>
+</html>
